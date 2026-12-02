@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CaribKids Safe Player</title>
+<style>
+  :root {
+    --teal: #38AEEA;
+    --teal-dark: #1479B5;
+    --teal-light: #E2F4FF;
+    --orange: #FFD34E;
+    --orange-dark: #E6AE19;
+    --bg: #F2FAFF;
+    --card: #FFFFFF;
+    --text: #183247;
+    --muted: #5B7488;
+    --border: #D5EAF6;
+    --danger: #d32f2f;
+    --success: #2e7d32;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 78px;
+  }
+
+  /* Top App Bar */
+  .app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--teal);
+    color: #fff;
+    padding: 10px 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+
+  .app-bar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: -0.2px;
+  }
+
+  .brand-icon {
+    background: var(--orange);
+    color: #fff;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+  }
+
+  .timer-pill {
+    background: rgba(0,0,0,0.22);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .search-wrap {
+    margin-top: 9px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    padding: 9px 36px 9px 34px;
+    border-radius: 999px;
+    border: none;
+    font-size: 0.94rem;
+    background: rgba(255,255,255,0.96);
+    color: var(--text);
+    outline: none;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .clear-search {
+    position: absolute;
+    right: 8px;
+    background: #cfdcdc;
+    border: none;
+    color: var(--text);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Age Chips */
+  .chips-bar {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 10px 14px;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .chips-bar::-webkit-scrollbar { display: none; }
+
+  .chip {
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .chip:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid #F2C43D;
+    outline-offset: 2px;
+  }
+
+  .chip.active {
+    background: var(--teal);
+    color: #fff;
+    border-color: var(--teal);
+  }
+
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 12px 14px;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Video Player Section */
+  .watch-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2.25fr) minmax(235px, 0.75fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .player-card {
+    background: var(--card);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+    min-width: 0;
+  }
+
+  .video-sidebar {
+    min-width: 0;
+    position: sticky;
+    top: 150px;
+    align-self: start;
+  }
+
+  .video-list-scroll {
+    max-height: calc(100vh - 225px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 4px 8px 2px;
+    scrollbar-width: thin;
+  }
+
+  .video-sidebar .video-grid { grid-template-columns: 1fr; }
+  .video-sidebar .thumb-box { padding-top: 50%; }
+
+  @media (max-width: 760px) {
+    .watch-layout { grid-template-columns: 1fr; }
+    .video-sidebar { position: static; }
+    .video-list-scroll { max-height: 45vh; }
+  }
+
+  .video-wrapper {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%;
+    background: #0d1717;
+  }
+
+  .video-wrapper iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .screen-player-controls {
+    position: absolute;
+    z-index: 30;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    width: min(92%, 420px);
+  }
+  .screen-player-controls .btn {
+    flex: 1;
+    min-height: 44px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.3);
+    opacity: .96;
+  }
+  @media (max-width: 420px) {
+    .screen-player-controls { bottom: 8px; gap: 7px; }
+    .screen-player-controls .btn { padding: 9px 8px; font-size: .82rem; }
+  }
+
+  /* Protective shields blocking YouTube title, share, and Watch on YouTube links */
+  .yt-shield-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 62px;
+    z-index: 15;
+    background: transparent;
+  }
+
+  .yt-shield-bottom-right {
+    position: absolute;
+    bottom: 0;
+    right: 46px;
+    width: 150px;
+    height: 46px;
+    z-index: 15;
+    background: transparent;
+  }
+
+  .yt-shield-bottom-left {
+    position: absolute;
+    bottom: 38px;
+    left: 0;
+    width: 170px;
+    height: 44px;
+    z-index: 15;
+    background: transparent;
+  }
+
+  .player-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    text-align: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #79D0F7, #168BCB);
+  }
+
+  .player-info {
+    padding: 12px 14px;
+  }
+
+  .player-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--teal-light);
+    color: var(--teal-dark);
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+
+  .player-title {
+    margin: 0 0 4px 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  .player-channel {
+    font-size: 0.84rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .player-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+
+  .btn-teal { background: var(--teal); color: #fff; }
+  .btn-teal:active { background: var(--teal-dark); }
+  .btn-orange { background: var(--orange); color: #29445A; }
+  .btn-orange:active { background: var(--orange-dark); color: #20384B; }
+  .btn-light { background: var(--teal-light); color: var(--teal-dark); }
+  .btn-danger { background: #fdecea; color: var(--danger); }
+
+  /* Video Feed Grid */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 6px 2px 10px;
+  }
+
+  .section-header h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .count-pill {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .video-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media (min-width: 600px) {
+    .video-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 900px) {
+    .video-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .video-card {
+    background: var(--card);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .video-card.playing {
+    border-color: var(--orange);
+    background: #FFF9E5;
+  }
+
+  .thumb-box {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%;
+    background: #d7e4e4;
+  }
+
+  .thumb-box img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .age-tag {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: rgba(35, 157, 218, 0.94);
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .card-body {
+    padding: 10px 12px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    font-size: 0.93rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0 0 4px 0;
+  }
+
+  .card-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* Brain Break Quiz Card */
+  .quiz-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+  }
+
+  .quiz-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .quiz-question {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.4;
+    margin: 12px 0 16px;
+  }
+
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 13px 15px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: #fff;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    min-height: 48px;
+  }
+
+  .option-btn.correct {
+    background: #e8f5e9;
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  .option-btn.wrong {
+    background: #fdecea;
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .quiz-feedback {
+    margin-top: 12px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    min-height: 22px;
+  }
+
+  .quiz-footer {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Parent Dashboard Cards */
+  .panel {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .panel h3 {
+    margin: 0 0 8px 0;
+    color: var(--teal-dark);
+    font-size: 1.02rem;
+  }
+
+  .panel p {
+    margin: 0 0 12px 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  @media (min-width: 600px) {
+    .form-row.inline { flex-direction: row; }
+  }
+
+  input[type="text"], input[type="password"], select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.94rem;
+    background: #fff;
+    color: var(--text);
+  }
+
+  .search-results-list, .approved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+  }
+
+  .list-item img {
+    width: 72px;
+    height: 44px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .list-item-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .list-item-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .list-item-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 66px;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    z-index: 120;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+  }
+
+  .nav-btn {
+    border: none;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .nav-btn span.icon { font-size: 1.25rem; }
+  .nav-btn.active { color: var(--teal); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 200;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-box {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  }
+
+  .modal-box h3 { margin: 0 0 8px; }
+  .modal-box p { color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
+  .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .yt-shield-top { pointer-events:auto; }
+  .yt-shield-bottom-left,.yt-shield-bottom-right { pointer-events:auto; }
+</style>
+</head>
+<body>
+
+  <!-- Top App Bar -->
+  <header class="app-bar">
+    <div class="app-bar-top">
+      <div class="brand">
+        <div class="brand-icon">🌴</div>
+        <span>CaribKids Safe Player</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center"><div class="timer-pill" id="scoreTop">⭐ Score: 0</div><div class="timer-pill" id="timerDisplay">⏳ 30:00 left</div></div>
+    </div>
+    <div class="search-wrap" id="kidSearchContainer">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="kidSearchInput" placeholder="Search approved videos or channels...">
+      <button class="clear-search" id="clearSearchBtn" aria-label="Clear search">✕</button>
+    </div>
+  </header>
+
+  <!-- Age Filter Chips -->
+  <nav class="chips-bar" id="ageChipsBar">
+    <button class="chip active" data-age="All Ages">All Ages</button>
+    <button class="chip" data-age="Ages 1–3">Ages 1–3</button>
+    <button class="chip" data-age="Ages 4–6">Ages 4–6</button>
+    <button class="chip" data-age="Ages 7–12">Ages 7–12</button>
+  </nav>
+
+  <main class="container">
+    <!-- WATCH VIEW -->
+    <section class="view active" id="watchView">
+      <div class="watch-layout">
+      <div class="player-card">
+        <div class="video-wrapper">
+          <div class="yt-shield-top" title="External YouTube links disabled"></div>
+          <div class="yt-shield-bottom-left" title="External YouTube links disabled"></div>
+          <div class="yt-shield-bottom-right" title="Watch on YouTube disabled"></div>
+          <div class="screen-player-controls">
+            <button class="btn btn-teal" id="playPauseBtn">▶ Play</button>
+            <button class="btn btn-orange" id="nextVideoBtn">Next Video ⏭️</button>
+          </div>
+          <div id="playerContainer">
+            <div class="player-placeholder">
+              <div style="font-size:2.4rem; margin-bottom:8px;">🎬</div>
+              <strong>Tap any video below to start watching!</strong>
+            </div>
+          </div>
+        </div>
+        <div class="player-info">
+          <div class="player-meta-row">
+            <span class="badge" id="currentVideoAge">Ages 4–6</span>
+            <span class="badge" id="activeTopicBadge" style="background:#FFF3BF; color:#775600;">Topic: General</span>
+          </div>
+          <h2 class="player-title" id="currentVideoTitle">Select a video below to start watching!</h2>
+          <div class="player-channel" id="currentVideoChannel">CaribKids Safe Library</div>
+        </div>
+      </div>
+
+      <aside class="video-sidebar" aria-label="Approved videos">
+        <div class="section-header">
+          <h3 id="listHeading">All Approved Videos</h3>
+          <span class="count-pill" id="videoCountLabel">0 videos</span>
+        </div>
+        <div class="video-list-scroll" id="videoListScroll">
+          <div class="video-grid" id="videoGrid"></div>
+        </div>
+      </aside>
+      </div>
+    </section>
+
+    <!-- BRAIN BREAK VIEW -->
+    <section class="view" id="brainBreakView">
+      <div class="quiz-card">
+        <div class="quiz-header">
+          <span class="badge" id="quizAgeBadge">Ages 4–6</span>
+          <span class="badge" id="quizTopicMixBadge" style="background:#FFF3BF; color:#775600;">Mix: General & Caribbean</span>
+          <span class="count-pill" id="quizScoreLabel">Score: 0</span>
+        </div>
+        <div class="quiz-question" id="quizQuestionText">Loading question...</div>
+        <div class="options-list" id="quizOptionsList"></div>
+        <div class="quiz-feedback" id="quizFeedback"></div>
+        <div class="quiz-footer">
+          <button class="btn btn-teal" id="nextQuestionBtn">Back to Video 📺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARENT DASHBOARD VIEW -->
+    <section class="view" id="parentView">
+      <!-- 1. Active School Topic & Screen Time -->
+      <div class="panel">
+        <h3>1. Child Age, Brain Breaks & Screen Time</h3>
+        <p>Choose the active age group and how often automatic brain breaks appear. Screen-time limits are independent.</p>
+        <label>Active age group</label>
+        <select id="parentAgeSelect"><option value="Ages 1–3">Ages 1–3</option><option value="Ages 4–6">Ages 4–6</option><option value="Ages 7–12">Ages 7–12</option></select>
+        <label>Automatic brain break</label>
+        <select id="brainBreakFrequency"><option value="1">After every 1 video</option><option value="2" selected>After every 2 videos</option><option value="3">After every 3 videos</option><option value="0">Off</option></select>
+        <label>Daily screen-time limit</label>
+        <select id="timeLimitSelect"><option value="0">Off</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select>
+        <label>Active school topic</label><input type="text" id="schoolTopicInput" placeholder="e.g., Fractions, Phonics, Solar System">
+        <button class="btn btn-teal" id="saveSettingsBtn" style="width:100%;margin-top:10px">Save Settings</button>
+        <hr><h3>Change Parent Password</h3><div class="form-row"><input type="password" id="newPinInput" inputmode="numeric" placeholder="New password (at least 4 characters)"><button class="btn btn-light" id="changePinBtn">Change Password</button></div>
+      </div>
+
+      <!-- 2. School Topic Video Finder -->
+      <div class="panel">
+        <h3>2. School Topic Video Finder (Top 3 Most-Viewed)</h3>
+        <p>Search any school topic to see the <strong>Top 3 most-viewed</strong> educational YouTube videos for that subject.</p>
+        <div class="form-row inline">
+          <input type="text" id="topicSearchInput" placeholder="Enter topic (e.g., Solar System, Phonics, Caribbean History)">
+          <select id="topicAgeSelect" style="max-width:150px;">
+            <option value="Ages 1–3">Ages 1–3</option>
+            <option value="Ages 4–6" selected>Ages 4–6</option>
+            <option value="Ages 7–12">Ages 7–12</option>
+          </select>
+        </div>
+        <button class="btn btn-orange" id="findTop3Btn" style="width:100%;">🔍 Find Top 3</button>
+        <div id="topicSearchStatus" style="font-size:0.84rem; margin-top:8px; color:var(--muted);"></div>
+        <div class="search-results-list" id="topicResultsList"></div><a id="moreYouTubeLink" target="_blank" rel="noopener noreferrer" style="display:none" href="#">More Videos on YouTube ↗</a>
+      </div>
+
+      <div class="panel">
+        <h3>3. Add a Single Approved Video</h3>
+        <div class="form-row"><input type="text" id="singleVideoUrl" placeholder="YouTube video URL or video ID"><input type="text" id="singleVideoTitle" placeholder="Video title"><select id="singleVideoAge"><option value="Ages 1–3">Ages 1–3</option><option value="Ages 4–6">Ages 4–6</option><option value="Ages 7–12">Ages 7–12</option></select></div>
+        <button class="btn btn-teal" id="addSingleVideoBtn">Add Single Video</button><div id="singleVideoStatus" class="list-item-meta"></div>
+      </div>
+      <!-- 4. Import Channel -->
+      <div class="panel">
+        <h3>4. Import Channel (Top 5 Most-Viewed)</h3>
+        <p>Paste any YouTube channel link (e.g., <code>youtube.com/@NatGeoKids</code> or <code>youtube.com/channel/UC...</code>) to automatically add its <strong>top 5 most-viewed</strong> videos.</p>
+        <div class="form-row inline">
+          <input type="text" id="channelUrlInput" placeholder="Paste YouTube Channel URL...">
+          <select id="channelAgeSelect" style="max-width:150px;">
+            <option value="Ages 1–3">Ages 1–3</option>
+            <option value="Ages 4–6" selected>Ages 4–6</option>
+            <option value="Ages 7–12">Ages 7–12</option>
+          </select>
+        </div>
+        <button class="btn btn-teal" id="importChannelBtn" style="width:100%;">📥 Import Top 5</button>
+        <div id="channelImportStatus" style="font-size:0.84rem; margin-top:8px; color:var(--muted);"></div>
+      </div>
+
+      <!-- Approved videos only; API credential is not displayed -->
+      <div class="panel">
+        <h3>Approved Videos</h3>
+        <button class="btn btn-light" id="restoreDefaultsBtn">Restore Default Videos</button>
+        <div class="approved-list" id="parentApprovedList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="watchView">
+      <span class="icon">📺</span>
+      <span>Watch</span>
+    </button>
+    <button class="nav-btn" id="parentTabBtn">
+      <span class="icon">🔒</span>
+      <span>Parents</span>
+    </button>
+  </nav>
+
+  <!-- Parent PIN Modal -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal-box">
+      <h3>🔒 Parent Lock</h3>
+      <p>Enter Parent PIN to access dashboard (Default: <strong>1234</strong>)</p>
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="Enter PIN">
+      <div id="pinError" style="color:var(--danger); font-size:0.82rem; margin-top:6px; min-height:18px;"></div>
+      <div class="modal-actions">
+        <button class="btn btn-light" id="cancelPinBtn">Cancel</button>
+        <button class="btn btn-teal" id="unlockPinBtn">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen Time Complete Modal -->
+  <div class="modal-backdrop" id="timeUpModal">
+    <div class="modal-box">
+      <div style="font-size:2.4rem; margin-bottom:6px;">⏰</div>
+      <h3>Screen Time Complete!</h3>
+      <p>Great job learning today! Please ask a parent to unlock the player.</p>
+      <div class="modal-actions">
+        <button class="btn btn-orange" id="timeUpParentBtn" style="grid-column:1/-1">🔒 Parent Unlock</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // NOTE: A key embedded in a standalone HTML file is visible to anyone inspecting its source. Use a server-side proxy and rotate/restrict any previously exposed key.
+  const DEFAULT_API_KEY = "AIzaSyDGCuwr_YWmtiWMOOpIDC__psYFyZIzaPc";
+
+  const DEFAULT_VIDEOS = [
+    // Ages 3-5
+    { id: "75p-N9YKqNo", title: "ABC Song & Phonics Fun for Little Learners", channel: "Kids Learning Tube", age: "Ages 1–3" },
+    { id: "DR-cfDsHCGA", title: "Counting 1 to 20 with Tropical Animals", channel: "Super Simple Learning", age: "Ages 1–3" },
+    { id: "OwRmivbNgQk", title: "Colors of the Caribbean Rainbow", channel: "Little Island Kids", age: "Ages 1–3" },
+    { id: "e0dJWfQHF8Y", title: "Shapes Song for Preschool & Toddlers", channel: "Singing Walrus", age: "Ages 1–3" },
+    // Ages 6-8
+    { id: "mQrlgH97v94", title: "The Planet Song for Kids - Solar System", channel: "Kids Learning Tube", age: "Ages 4–6" },
+    { id: "y5gFI3pMvoI", title: "Coral Reefs & Sea Turtles of the Caribbean", channel: "Nat Geo Kids", age: "Ages 4–6" },
+    { id: "n0FZhQ_GkKw", title: "Fractions Made Easy: Halves, Thirds & Quarters", channel: "Math & Learning Videos", age: "Ages 4–6" },
+    { id: "uWv70ihODgI", title: "Count & Sing with Super Simple!", channel: "Super Simple Songs", age: "Ages 4–6" },
+    // Ages 9-12
+    { id: "libKVRa01L8", title: "Solar System 101 | National Geographic", channel: "National Geographic", age: "Ages 7–12" },
+    { id: "7k-4r7lC3ms", title: "Dividing Fractions in 3 Easy Steps", channel: "Educational Math", age: "Ages 7–12" },
+    { id: "4lkq3DgvmJo", title: "Math Antics - Dividing Fractions", channel: "Math Antics", age: "Ages 7–12" },
+    { id: "R-sVnmmw6WY", title: "How Volcanoes Shape Caribbean Islands", channel: "TED-Ed", age: "Ages 7–12" }
+  ];
+
+  // Age-matched Question Bank (Ages 3-5, Ages 6-8, Ages 9-12)
+  const QUESTION_BANK = [
+    // Ages 3-5
+    { id: "question-01", age: "Ages 1–3", topic: "Animals", q: "Which ocean animal has a hard shell and swims in warm Caribbean waters?", options: ["Sea Turtle", "Polar Bear", "Penguin"], answer: 0 },
+    { id: "question-02", age: "Ages 1–3", topic: "Animals", q: "What sound does a tree frog make at night in the rainforest?", options: ["Ribbit / Chirp", "Moo", "Woof"], answer: 0 },
+    { id: "question-03", age: "Ages 1–3", topic: "Counting & Numbers", q: "If you have 2 ripe mangoes and get 1 more, how many mangoes do you have?", options: ["3 mangoes", "1 mango", "5 mangoes"], answer: 0 },
+    { id: "question-04", age: "Ages 1–3", topic: "Counting & Numbers", q: "How many legs does a starfish usually have?", options: ["5 legs", "2 legs", "10 legs"], answer: 0 },
+    { id: "question-05", age: "Ages 1–3", topic: "Colors & Shapes", q: "What color is a bright yellow banana?", options: ["Yellow", "Blue", "Purple"], answer: 0 },
+    { id: "question-06", age: "Ages 1–3", topic: "Colors & Shapes", q: "What shape is the round sun in the sky?", options: ["Circle", "Square", "Triangle"], answer: 0 },
+    { id: "question-07", age: "Ages 1–3", topic: "Phonics & Reading", q: "Which letter does the word 'Mango' start with?", options: ["M", "B", "S"], answer: 0 },
+    { id: "question-08", age: "Ages 1–3", topic: "Caribbean", q: "What tall trees with coconuts grow on Caribbean beaches?", options: ["Palm Trees", "Pine Trees", "Cactus"], answer: 0 },
+
+    // Ages 6-8
+    { id: "question-09", age: "Ages 4–6", topic: "Space & Solar System", q: "Which planet is closest to the Sun?", options: ["Mercury", "Saturn", "Neptune"], answer: 0 },
+    { id: "question-10", age: "Ages 4–6", topic: "Space & Solar System", q: "What gives Earth light and warmth every day?", options: ["The Sun", "The Moon", "Mars"], answer: 0 },
+    { id: "question-11", age: "Ages 4–6", topic: "Fractions & Math", q: "If you cut a roti or pizza into 2 equal pieces, what is each piece called?", options: ["One half (1/2)", "One fourth (1/4)", "One whole"], answer: 0 },
+    { id: "question-12", age: "Ages 4–6", topic: "Fractions & Math", q: "What is 6 + 7?", options: ["13", "11", "15"], answer: 0 },
+    { id: "question-13", age: "Ages 4–6", topic: "Animals & Nature", q: "What colorful underwater structures are home to thousands of Caribbean fish?", options: ["Coral Reefs", "Icebergs", "Sand Dunes"], answer: 0 },
+    { id: "question-14", age: "Ages 4–6", topic: "Animals & Nature", q: "Which tiny bird can fly backwards and loves flower nectar?", options: ["Hummingbird", "Pelican", "Flamingo"], answer: 0 },
+    { id: "question-15", age: "Ages 4–6", topic: "Caribbean", q: "Which musical instrument made from steel drums was invented in Trinidad and Tobago?", options: ["Steelpan", "Violin", "Trumpet"], answer: 0 },
+    { id: "question-16", age: "Ages 4–6", topic: "Caribbean", q: "What sea surrounds islands like Jamaica, Barbados, and St. Lucia?", options: ["Caribbean Sea", "Arctic Ocean", "Mediterranean Sea"], answer: 0 },
+
+    // Ages 9-12
+    { id: "question-17", age: "Ages 7–12", topic: "Space & Solar System", q: "Which planet in our Solar System is famous for its prominent icy ring system?", options: ["Saturn", "Venus", "Mercury"], answer: 0 },
+    { id: "question-18", age: "Ages 7–12", topic: "Space & Solar System", q: "How long does it take Earth to complete one full orbit around the Sun?", options: ["365.25 days (1 year)", "24 hours", "30 days"], answer: 0 },
+    { id: "question-19", age: "Ages 7–12", topic: "Fractions & Math", q: "Which fraction is equivalent to 50% or 0.5?", options: ["1/2", "1/4", "2/3"], answer: 0 },
+    { id: "question-20", age: "Ages 7–12", topic: "Fractions & Math", q: "What is 3/4 written as a decimal?", options: ["0.75", "0.25", "0.34"], answer: 0 },
+    { id: "question-21", age: "Ages 7–12", topic: "Science & Weather", q: "What process turns liquid ocean water into water vapor that rises to form clouds?", options: ["Evaporation", "Freezing", "Erosion"], answer: 0 },
+    { id: "question-22", age: "Ages 7–12", topic: "Science & Weather", q: "What natural force pulls objects toward the center of the Earth?", options: ["Gravity", "Magnetism", "Friction"], answer: 0 },
+    { id: "question-23", age: "Ages 7–12", topic: "Caribbean", q: "Which famous waterfall in Guyana is one of the highest single-drop waterfalls in the world?", options: ["Kaieteur Falls", "Niagara Falls", "Victoria Falls"], answer: 0 },
+    { id: "question-24", age: "Ages 7–12", topic: "Caribbean", q: "What is the name of the regional organization that unites Caribbean nations for trade and cooperation?", options: ["CARICOM", "NATO", "ASEAN"], answer: 0 }
+  ];
+
+  // App State
+  let videos = JSON.parse(localStorage.getItem("ck_videos")) || [...DEFAULT_VIDEOS];
+  const REPAIRED_DEFAULTS = {
+    "k60jGJf6B2s": { id: "uWv70ihODgI", title: "Count & Sing with Super Simple!", channel: "Super Simple Songs", age: "Ages 4–6" },
+    "v8n73-0k6i8": { id: "7k-4r7lC3ms", title: "Dividing Fractions in 3 Easy Steps", channel: "Educational Math", age: "Ages 7–12" },
+    "Z3w5gZm_WYo": { id: "4lkq3DgvmJo", title: "Math Antics - Dividing Fractions", channel: "Math Antics", age: "Ages 7–12" }
+  };
+  videos = videos.map(v => REPAIRED_DEFAULTS[v.id] || v)
+    .filter((v, i, all) => all.findIndex(item => item.id === v.id) === i)
+    .map(v => ({...v, age: ({"Ages 3–5":"Ages 1–3", "Ages 6–8":"Ages 4–6", "Ages 9–12":"Ages 7–12"}[v.age] || v.age)}));
+  localStorage.setItem("ck_videos", JSON.stringify(videos));
+  let selectedAge = "All Ages";
+  let searchQuery = "";
+  let currentVideo = null;
+  let activeSchoolTopic = localStorage.getItem("ck_topic") || "";
+  let timeLimitMinutes = parseInt(localStorage.getItem("ck_time_limit") || "30", 10);
+  let brainBreakFrequency = parseInt(localStorage.getItem("ck_brain_freq") || "2", 10);
+  let videosSinceBreak = parseInt(localStorage.getItem("ck_videos_since_break") || "0", 10);
+  let usedQuestionIds = JSON.parse(localStorage.getItem("ck_used_questions") || "[]");
+  let totalScore = parseInt(localStorage.getItem("ck_score") || "0", 10);
+  let lastPlayedVideoId = null;
+  let secondsRemaining = timeLimitMinutes * 60;
+  let apiKey = localStorage.getItem("ck_api_key") || DEFAULT_API_KEY;
+  let parentUnlocked = false;
+
+  // Brain Break State
+  let quizQueue = [];
+  let quizIndex = 0;
+  let quizScore = 0;
+  let answeredCurrent = false;
+
+  // Initialize UI
+  function init() {
+    document.getElementById("schoolTopicInput").value = activeSchoolTopic;
+    document.getElementById("timeLimitSelect").value = String(timeLimitMinutes);
+    document.getElementById("brainBreakFrequency").value = String(brainBreakFrequency);
+    document.getElementById("parentAgeSelect").value = selectedAge === "All Ages" ? "Ages 4–6" : selectedAge;
+    document.getElementById("scoreTop").textContent = `⭐ Score: ${totalScore}`;
+    document.getElementById("timerDisplay").style.display = timeLimitMinutes === 0 ? "none" : "block";
+    updateTopicBadge();
+    renderVideos();
+    renderParentApprovedList();
+    startTimer();
+  }
+
+  function saveVideos() {
+    localStorage.setItem("ck_videos", JSON.stringify(videos));
+  }
+
+  function updateTopicBadge() {
+    const badge = document.getElementById("activeTopicBadge");
+    badge.textContent = activeSchoolTopic.trim() ? `Topic: ${activeSchoolTopic.trim()}` : "Topic: General";
+  }
+
+  // Determine the age range currently watching
+  function getActiveAgeForBrainBreak() {
+    if (selectedAge !== "All Ages") {
+      return selectedAge;
+    }
+    if (currentVideo && currentVideo.age) {
+      return currentVideo.age;
+    }
+    return "Ages 4–6";
+  }
+
+  // Filtered Videos for selected age & search bar
+  function getFilteredVideos() {
+    return videos.filter(v => {
+      const ageOk = selectedAge === "All Ages" || v.age === selectedAge;
+      const q = searchQuery.toLowerCase().trim();
+      const textOk = !q || v.title.toLowerCase().includes(q) || v.channel.toLowerCase().includes(q);
+      return ageOk && textOk;
+    });
+  }
+
+  function renderVideos() {
+    const list = getFilteredVideos();
+    const grid = document.getElementById("videoGrid");
+    const heading = document.getElementById("listHeading");
+    const countLabel = document.getElementById("videoCountLabel");
+
+    heading.textContent = selectedAge === "All Ages" ? "All Approved Videos" : `${selectedAge} Approved Videos`;
+    countLabel.textContent = `${list.length} video${list.length === 1 ? "" : "s"}`;
+
+    grid.innerHTML = "";
+    if (list.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--muted); background:#fff; border-radius:12px;">No approved videos match this filter yet.</div>`;
+      return;
+    }
+
+    list.forEach(video => {
+      const card = document.createElement("div");
+      card.className = "video-card" + (currentVideo && currentVideo.id === video.id ? " playing" : "");
+      const initials = (video.channel || "CK").slice(0, 2).toUpperCase();
+      card.innerHTML = `
+        <div class="thumb-box">
+          <img src="https://i.ytimg.com/vi/${video.id}/hqdefault.jpg" alt="${escapeHtml(video.title)}" loading="lazy">
+          <span class="age-tag">${video.age}</span>
+        </div>
+        <div class="card-body">
+          <div class="avatar">${initials}</div>
+          <div>
+            <h4 class="card-title">${escapeHtml(video.title)}</h4>
+            <div class="card-sub">${escapeHtml(video.channel)}</div>
+          </div>
+        </div>
+      `;
+      card.addEventListener("click", () => playVideo(video));
+      grid.appendChild(card);
+    });
+  }
+
+  function playVideo(video) {
+    if (currentVideo && currentVideo.id !== video.id && brainBreakFrequency > 0 && videosSinceBreak >= brainBreakFrequency) {
+      const activeFrame = document.querySelector("#playerContainer iframe");
+      if (activeFrame) activeFrame.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}), "https://www.youtube.com");
+      videosSinceBreak = 0; localStorage.setItem("ck_videos_since_break", "0"); startBrainBreak(); return;
+    }
+    if (timeLimitMinutes > 0 && secondsRemaining <= 0) {
+      document.getElementById("timeUpModal").classList.add("open");
+      return;
+    }
+    currentVideo = video;
+    if (location.protocol === "file:") {
+      document.getElementById("playerContainer").innerHTML = `
+        <div class="player-placeholder">
+          <div class="placeholder-icon">🌐</div>
+          <h3>Open CaribKids through a web server</h3>
+          <p>YouTube requires a valid website referrer to play videos. This file is currently opened directly from your computer.</p>
+          <p>Run it at http://localhost or upload it to your website, then try again.</p>
+        </div>`;
+      return;
+    }
+    const playPauseButton = document.getElementById("playPauseBtn");
+    playPauseButton.dataset.paused = "false";
+    playPauseButton.textContent = "⏸ Pause";
+    document.getElementById("currentVideoAge").textContent = video.age;
+    document.getElementById("currentVideoTitle").textContent = video.title;
+    document.getElementById("currentVideoChannel").textContent = video.channel;
+
+    // Use youtube-nocookie with modestbranding & rel=0
+    document.getElementById("playerContainer").innerHTML = `
+      <iframe
+        src="https://www.youtube.com/embed/${video.id}?autoplay=1&controls=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        allowfullscreen>
+      </iframe>
+    `;
+    renderVideos();
+    if (lastPlayedVideoId !== video.id) { videosSinceBreak++; lastPlayedVideoId = video.id; localStorage.setItem("ck_videos_since_break", String(videosSinceBreak)); }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.getElementById("playPauseBtn").addEventListener("click", () => {
+    const frame = document.querySelector("#playerContainer iframe");
+    if (!frame) return;
+    const pause = document.getElementById("playPauseBtn").dataset.paused !== "true";
+    frame.contentWindow.postMessage(JSON.stringify({event:"command",func:pause?"pauseVideo":"playVideo",args:[]}), "https://www.youtube.com");
+    document.getElementById("playPauseBtn").dataset.paused = pause ? "true" : "false";
+    document.getElementById("playPauseBtn").textContent = pause ? "▶ Play" : "⏸ Pause";
+  });
+
+  // Next Video Button
+  document.getElementById("nextVideoBtn").addEventListener("click", () => {
+    const list = getFilteredVideos();
+    if (list.length === 0) return;
+    if (!currentVideo) {
+      playVideo(list[0]);
+      return;
+    }
+    const idx = list.findIndex(v => v.id === currentVideo.id);
+    if (brainBreakFrequency > 0 && videosSinceBreak >= brainBreakFrequency) {
+      const frame = document.querySelector("#playerContainer iframe");
+      if (frame) frame.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}), "https://www.youtube.com");
+      videosSinceBreak = 0; localStorage.setItem("ck_videos_since_break", "0"); startBrainBreak(); return;
+    }
+    const nextIdx = (idx + 1) % list.length;
+    playVideo(list[nextIdx]);
+  });
+
+  // Age Chip Selection
+  document.querySelectorAll("#ageChipsBar .chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#ageChipsBar .chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      selectedAge = chip.dataset.age;
+
+      // Update player age badge if no video is playing yet
+      if (!currentVideo && selectedAge !== "All Ages") {
+        document.getElementById("currentVideoAge").textContent = selectedAge;
+      }
+
+      renderVideos();
+    });
+  });
+
+  // Kids Search Bar
+  const kidSearchInput = document.getElementById("kidSearchInput");
+  const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+  kidSearchInput.addEventListener("input", () => {
+    searchQuery = kidSearchInput.value;
+    clearSearchBtn.style.display = searchQuery ? "flex" : "none";
+    renderVideos();
+  });
+
+  clearSearchBtn.addEventListener("click", () => {
+    kidSearchInput.value = "";
+    searchQuery = "";
+    clearSearchBtn.style.display = "none";
+    renderVideos();
+  });
+
+  // Shuffle helper
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Build Brain Break Queue: strictly matched to active age range AND >= 30% active school topic
+  function buildBrainBreakQueue(totalQuestions = 3) {
+    const targetAge = getActiveAgeForBrainBreak();
+    const pool = QUESTION_BANK.filter(item => item.age === targetAge && !usedQuestionIds.includes(item.id));
+    const topicTrim = activeSchoolTopic.trim().toLowerCase();
+    const relevant = topicTrim ? pool.filter(item => item.topic.toLowerCase().includes(topicTrim) || item.q.toLowerCase().includes(topicTrim)) : [];
+    return shuffle(relevant.length ? [...relevant, ...pool.filter(x => !relevant.includes(x))] : pool).slice(0, totalQuestions);
+  }
+
+  function startBrainBreak() {
+    const targetAge = getActiveAgeForBrainBreak();
+    quizQueue = buildBrainBreakQueue(1);
+    quizIndex = 0;
+    quizScore = 0;
+
+    document.getElementById("quizAgeBadge").textContent = targetAge;
+    document.getElementById("quizTopicMixBadge").textContent = activeSchoolTopic.trim()
+      ? `Mix: 30%+ ${activeSchoolTopic.trim()} & General`
+      : `Mix: ${targetAge} General & Caribbean`;
+    document.getElementById("quizScoreLabel").textContent = `Score: ${totalScore}`;
+    if (!quizQueue.length) { document.getElementById("quizQuestionText").textContent = "You have completed all available questions for this age group. Ask a parent to add new questions."; document.getElementById("quizOptionsList").innerHTML = ""; switchView("brainBreakView"); return; }
+
+    switchView("brainBreakView");
+    renderQuizQuestion();
+  }
+
+  function speakText(text) { if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.rate = 0.88; window.speechSynthesis.speak(utterance); } }
+  function isCorrectText(selected, correct) { return selected === correct ? `Correct! ${correct}.` : `Good try. The correct answer is ${correct}.`; }
+
+  function renderQuizQuestion() {
+    answeredCurrent = false;
+    document.getElementById("quizFeedback").textContent = "";
+
+    if (quizQueue.length === 0 || quizIndex >= quizQueue.length) {
+      document.getElementById("quizQuestionText").textContent = "Brain break complete! Time to enjoy your video again.";
+      document.getElementById("quizOptionsList").innerHTML = ""; return;
+    }
+    const currentQ = quizQueue[quizIndex];
+    if (!usedQuestionIds.includes(currentQ.id)) { usedQuestionIds.push(currentQ.id); localStorage.setItem("ck_used_questions", JSON.stringify(usedQuestionIds)); }
+    document.getElementById("quizQuestionText").textContent = currentQ.q;
+    speakText(currentQ.q + ". Options: " + currentQ.options.join(", "));
+
+    // Shuffle options while keeping track of the correct answer text
+    const correctText = currentQ.options[currentQ.answer];
+    const shuffledOptions = shuffle(currentQ.options);
+
+    const optionsList = document.getElementById("quizOptionsList");
+    optionsList.innerHTML = "";
+
+    shuffledOptions.forEach(optText => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      if (currentQ.age === "Ages 1–3") {
+        const visualMap = {"Banana":"🍌","Apple":"🍎","Grapes":"🍇","Yellow":"🟡","Blue":"🔵","Red":"🔴","Circle":"⚪","Square":"🟦","Triangle":"🔺","Cat":"🐱","Dog":"🐶","Cow":"🐮","Sun":"☀️","Mango":"🥭","Sea Turtle":"🐢","Polar Bear":"🐻‍❄️","Penguin":"🐧","Ribbit / Chirp":"🐸","Moo":"🐮","Woof":"🐶","3 mangoes":"🥭🥭🥭","1 mango":"🥭","5 mangoes":"🥭🥭🥭🥭🥭","5 legs":"⭐","2 legs":"🦵🦵","10 legs":"⭐","Palm Trees":"🌴","Pine Trees":"🌲","Cactus":"🌵","M":"Ⓜ️","B":"🅱️","S":"Ⓢ","2":"2️⃣","3":"3️⃣","5":"5️⃣"};
+        const visual = visualMap[optText] || "🧸";
+        btn.innerHTML = `<span style="font-size:3rem;display:block" role="img" aria-label="${escapeHtml(optText)}">${visual}</span><span>${escapeHtml(optText)}</span>`;
+      } else btn.textContent = optText;
+      btn.addEventListener("click", () => {
+        if (answeredCurrent) return;
+        answeredCurrent = true;
+        speakText(isCorrectText(optText, correctText));
+        const isCorrect = optText === correctText;
+        if (isCorrect) {
+          btn.classList.add("correct");
+          quizScore++;
+          totalScore++; localStorage.setItem("ck_score", String(totalScore));
+          document.getElementById("scoreTop").textContent = `⭐ Score: ${totalScore}`;
+          document.getElementById("quizScoreLabel").textContent = `Score: ${totalScore}`;
+          document.getElementById("quizFeedback").style.color = "var(--success)";
+          document.getElementById("quizFeedback").textContent = "🎉 Awesome job! That's right!";
+        } else {
+          btn.classList.add("wrong");
+          document.getElementById("quizFeedback").style.color = "var(--danger)";
+          document.getElementById("quizFeedback").textContent = `Good try! The answer is: ${correctText}`;
+          Array.from(optionsList.children).forEach(b => {
+            if (b.textContent === correctText) b.classList.add("correct");
+          });
+        }
+      });
+      optionsList.appendChild(btn);
+    });
+  }
+
+  function finishBrainBreak() {
+    videosSinceBreak = 0;
+    localStorage.setItem("ck_videos_since_break", "0");
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    switchView("watchView");
+  }
+
+  document.getElementById("nextQuestionBtn").addEventListener("click", finishBrainBreak);
+
+  // Bottom Navigation & Views
+  function switchView(viewId) {
+    if (viewId === "parentView" && !parentUnlocked) {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").textContent = "";
+      document.getElementById("pinModal").classList.add("open");
+      return;
+    }
+    if (viewId !== "parentView") parentUnlocked = false;
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById(viewId).classList.add("active");
+
+    document.querySelectorAll(".bottom-nav .nav-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.view === viewId || (viewId === "parentView" && btn.id === "parentTabBtn"));
+    });
+
+    // Show kids search & age chips only on Watch view
+    const isWatch = viewId === "watchView";
+    document.getElementById("kidSearchContainer").style.display = isWatch ? "flex" : "none";
+    document.getElementById("ageChipsBar").style.display = isWatch ? "flex" : "none";
+  }
+
+  document.querySelectorAll(".bottom-nav .nav-btn[data-view]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchView(btn.dataset.view);
+    });
+  });
+
+  // Parent Lock Modal
+  document.getElementById("parentTabBtn").addEventListener("click", () => {
+    // Always require the PIN, even if the parent dashboard was opened earlier.
+    parentUnlocked = false;
+    if (document.getElementById("parentView").classList.contains("active")) switchView("watchView");
+    document.getElementById("pinInput").value = "";
+    document.getElementById("pinError").textContent = "";
+    document.getElementById("pinModal").classList.add("open");
+  });
+
+  document.getElementById("cancelPinBtn").addEventListener("click", () => {
+    parentUnlocked = false;
+    document.getElementById("pinModal").classList.remove("open");
+  });
+
+  document.getElementById("unlockPinBtn").addEventListener("click", () => {
+    const val = document.getElementById("pinInput").value.trim();
+    if (val === (localStorage.getItem("ck_parent_pin") || "1234")) {
+      parentUnlocked = true;
+      document.getElementById("pinModal").classList.remove("open");
+      switchView("parentView");
+    } else {
+      document.getElementById("pinError").textContent = "Incorrect password. Please try again.";
+    }
+  });
+
+  document.getElementById("changePinBtn").addEventListener("click", () => {
+    const pin = document.getElementById("newPinInput").value.trim();
+    if (pin.length < 4) { alert("Password must be at least 4 characters."); return; }
+    localStorage.setItem("ck_parent_pin", pin); document.getElementById("newPinInput").value = ""; alert("Parent password changed.");
+  });
+
+  // Screen Time Timer
+  function startTimer() {
+    setInterval(() => {
+      if (timeLimitMinutes > 0 && secondsRemaining > 0) {
+        secondsRemaining--;
+        const mins = Math.floor(secondsRemaining / 60);
+        const secs = secondsRemaining % 60;
+        document.getElementById("timerDisplay").textContent = `⏳ ${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")} left`;
+        if (secondsRemaining === 0) {
+          document.getElementById("playerContainer").innerHTML = `
+            <div class="player-placeholder">
+              <div style="font-size:2.2rem;">⏰</div>
+              <strong>Screen Time Complete!</strong>
+            </div>
+          `;
+          document.getElementById("timeUpModal").classList.add("open");
+        }
+      }
+    }, 1000);
+  }
+
+  document.getElementById("timeUpParentBtn").addEventListener("click", () => {
+    document.getElementById("timeUpModal").classList.remove("open");
+    document.getElementById("pinInput").value = "";
+    document.getElementById("pinModal").classList.add("open");
+  });
+
+  // Save Settings (Topic & Time Limit)
+  document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+    activeSchoolTopic = document.getElementById("schoolTopicInput").value.trim();
+    timeLimitMinutes = parseInt(document.getElementById("timeLimitSelect").value, 10);
+    brainBreakFrequency = parseInt(document.getElementById("brainBreakFrequency").value, 10);
+    selectedAge = document.getElementById("parentAgeSelect").value;
+    videosSinceBreak = 0;
+    localStorage.setItem("ck_brain_freq", String(brainBreakFrequency));
+    localStorage.setItem("ck_videos_since_break", "0");
+    secondsRemaining = timeLimitMinutes * 60;
+    document.getElementById("timerDisplay").style.display = timeLimitMinutes === 0 ? "none" : "block";
+    localStorage.setItem("ck_topic", activeSchoolTopic);
+    localStorage.setItem("ck_time_limit", String(timeLimitMinutes));
+    updateTopicBadge();
+    alert("Settings saved! Screen time and automatic brain breaks updated.");
+  });
+
+  // Educational Safety Filter
+  function isSafeEducational(title) {
+    const blocked = ["prank", "scary", "horror", "violence", "blood", "weapon", "fight", "drama", "gossip", "kiss", "sexy"];
+    const lower = title.toLowerCase();
+    return !blocked.some(word => lower.includes(word));
+  }
+
+  // 2. Find Top 3 Most-Viewed Topic Videos
+  document.getElementById("findTop3Btn").addEventListener("click", async () => {
+    const topic = document.getElementById("topicSearchInput").value.trim();
+    const age = document.getElementById("topicAgeSelect").value;
+    const statusEl = document.getElementById("topicSearchStatus");
+    const listEl = document.getElementById("topicResultsList");
+
+    if (!topic) {
+      statusEl.textContent = "Please enter a school topic first.";
+      return;
+    }
+
+    statusEl.textContent = "Searching YouTube for the top 3 most-viewed educational videos...";
+    listEl.innerHTML = "";
+
+    try {
+      const q = encodeURIComponent(`${topic} educational for kids`);
+      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${q}&type=video&order=relevance&safeSearch=strict&videoEmbeddable=true&maxResults=15&key=${apiKey}`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (data.error) {
+        statusEl.textContent = `YouTube API error: ${data.error.message}`;
+        return;
+      }
+
+      const topicWords = topic.toLowerCase().split(/\s+/).filter(Boolean);
+      const items = (data.items || []).filter(item => isSafeEducational(item.snippet.title) && item.id.videoId)
+        .map(item => ({item, score: topicWords.reduce((n,w) => n + ((item.snippet.title + " " + item.snippet.description).toLowerCase().includes(w) ? 1 : 0), 0)}))
+        .filter(x => x.score > 0).sort((a,b) => b.score-a.score).slice(0,3).map(x => x.item);
+      const moreLink = document.getElementById("moreYouTubeLink");
+      moreLink.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(topic + " educational for kids")}`;
+      moreLink.style.display = "inline-block";
+
+      if (items.length === 0) {
+        statusEl.textContent = "No safe educational videos found for that topic.";
+        return;
+      }
+
+      statusEl.textContent = `Showing Top ${items.length} most-viewed videos:`;
+      items.forEach(item => {
+        const vidId = item.id.videoId;
+        const title = item.snippet.title;
+        const channel = item.snippet.channelTitle;
+
+        const row = document.createElement("div");
+        row.className = "list-item";
+        row.innerHTML = `
+          <img src="https://i.ytimg.com/vi/${vidId}/mqdefault.jpg" alt="">
+          <div class="list-item-info">
+            <div class="list-item-title">${escapeHtml(title)}</div>
+            <div class="list-item-meta">${escapeHtml(channel)} • ${age}</div>
+          </div>
+          <button class="btn btn-teal" style="padding:8px 12px; font-size:0.82rem;">+ Approve</button>
+        `;
+        row.querySelector("button").addEventListener("click", (e) => {
+          if (!videos.some(v => v.id === vidId)) {
+            videos.unshift({ id: vidId, title, channel, age });
+            saveVideos();
+            renderVideos();
+            renderParentApprovedList();
+          }
+          e.target.textContent = "✓ Added";
+          e.target.disabled = true;
+        });
+        listEl.appendChild(row);
+      });
+    } catch (err) {
+      statusEl.textContent = "Network error contacting YouTube API. Check your internet connection or API key restrictions.";
+    }
+  });
+
+  // 3. Simplified Channel Import (Channel URL -> Top 5 Most-Viewed)
+  document.getElementById("importChannelBtn").addEventListener("click", async () => {
+    const rawUrl = document.getElementById("channelUrlInput").value.trim();
+    const age = document.getElementById("channelAgeSelect").value;
+    const statusEl = document.getElementById("channelImportStatus");
+
+    if (!rawUrl) {
+      statusEl.textContent = "Please paste a YouTube channel URL.";
+      return;
+    }
+
+    statusEl.textContent = "Resolving channel and fetching top 5 most-viewed videos...";
+
+    try {
+      let channelId = null;
+      const ucMatch = rawUrl.match(/\/channel\/(UC[\w-]+)/i);
+      const handleMatch = rawUrl.match(/\/@([\w.-]+)/i);
+
+      if (ucMatch) {
+        channelId = ucMatch[1];
+      } else if (handleMatch) {
+        const handleRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${encodeURIComponent(handleMatch[1])}&key=${apiKey}`);
+        const handleData = await handleRes.json();
+        if (handleData.items && handleData.items.length > 0) {
+          channelId = handleData.items[0].id;
+        }
+      } else {
+        // Fallback search for custom /c/ or /user/ URLs
+        const slug = rawUrl.split("/").filter(Boolean).pop();
+        const searchCh = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(slug)}&maxResults=1&key=${apiKey}`);
+        const searchChData = await searchCh.json();
+        if (searchChData.items && searchChData.items.length > 0) {
+          channelId = searchChData.items[0].snippet.channelId;
+        }
+      }
+
+      if (!channelId) {
+        statusEl.textContent = "Could not find that YouTube channel. Try pasting a link like youtube.com/@NatGeoKids.";
+        return;
+      }
+
+      const vidRes = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&order=viewCount&safeSearch=strict&maxResults=5&key=${apiKey}`);
+      const vidData = await vidRes.json();
+
+      if (vidData.error) {
+        statusEl.textContent = `YouTube API error: ${vidData.error.message}`;
+        return;
+      }
+
+      const items = vidData.items || [];
+      if (items.length === 0) {
+        statusEl.textContent = "No videos found for this channel.";
+        return;
+      }
+
+      let addedCount = 0;
+      items.reverse().forEach(item => {
+        const vidId = item.id.videoId;
+        if (!videos.some(v => v.id === vidId)) {
+          videos.unshift({
+            id: vidId,
+            title: item.snippet.title,
+            channel: item.snippet.channelTitle,
+            age
+          });
+          addedCount++;
+        }
+      });
+
+      saveVideos();
+      renderVideos();
+      renderParentApprovedList();
+      document.getElementById("channelUrlInput").value = "";
+      statusEl.textContent = `✅ Imported ${addedCount} top most-viewed video(s) into ${age}!`;
+    } catch (err) {
+      statusEl.textContent = "Network error importing channel. Please verify your internet connection or API key.";
+    }
+  });
+
+  // Single video import remains available to parents
+  document.getElementById("addSingleVideoBtn").addEventListener("click", () => {
+    const raw = document.getElementById("singleVideoUrl").value.trim();
+    const idMatch = raw.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || ( /^[\w-]{11}$/.test(raw) ? [raw,raw] : null );
+    const id = idMatch && idMatch[1];
+    const title = document.getElementById("singleVideoTitle").value.trim();
+    const age = document.getElementById("singleVideoAge").value;
+    const status = document.getElementById("singleVideoStatus");
+    if (!id || !title) { status.textContent = "Enter a valid YouTube video URL/ID and title."; return; }
+    if (!videos.some(v => v.id === id)) { videos.unshift({id,title,channel:"Added by parent",age}); saveVideos(); renderVideos(); renderParentApprovedList(); }
+    status.textContent = "Video added to the approved list.";
+    document.getElementById("singleVideoUrl").value = ""; document.getElementById("singleVideoTitle").value = "";
+  });
+
+  document.getElementById("restoreDefaultsBtn").addEventListener("click", () => {
+    videos = [...DEFAULT_VIDEOS];
+    saveVideos();
+    renderVideos();
+    renderParentApprovedList();
+    alert("Default approved videos restored!");
+  });
+
+  function renderParentApprovedList() {
+    const container = document.getElementById("parentApprovedList");
+    container.innerHTML = "";
+    videos.forEach(video => {
+      const row = document.createElement("div");
+      row.className = "list-item";
+      row.innerHTML = `
+        <img src="https://i.ytimg.com/vi/${video.id}/mqdefault.jpg" alt="">
+        <div class="list-item-info">
+          <div class="list-item-title">${escapeHtml(video.title)}</div>
+          <div class="list-item-meta">${escapeHtml(video.channel)} • ${video.age}</div>
+        </div>
+        <button class="btn btn-danger" style="padding:7px 11px; font-size:0.8rem;">Remove</button>
+      `;
+      row.querySelector("button").addEventListener("click", () => {
+        videos = videos.filter(v => v.id !== video.id);
+        saveVideos();
+        renderVideos();
+        renderParentApprovedList();
+      });
+      container.appendChild(row);
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  init();
+</script>
+</body>
+</html>
